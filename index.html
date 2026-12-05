@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#4338CA">
+<title>GaMED AI (web demo)</title>
+<style>
+/* Same look as the GaMED AI Android app (gamed_MASTER_4_DESIGN_BRIEF.md):
+   purple title bar, lavender intro cards, white cards, big text and 64px buttons
+   for older and low-vision users. All text colours pass WCAG AA. */
+:root{--accent:#4338CA;--accentDark:#3730A3;--soft:#EDEBFD;--bg:#F5F5FB;--surface:#fff;
+--border:#D9D6F3;--text:#1F1B4D;--muted:#4A4A5A;--red:#B71C1C;--redBg:#FDECEC;--orange:#8A3B00;
+--orangeBg:#FFF3E0;--green:#1B5E20;--greenBg:#E8F5E9}
+*{box-sizing:border-box;min-width:0}
+html{font-size:20px}
+body{margin:0;background:var(--bg);color:var(--text);font:1rem/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+header{position:sticky;top:0;z-index:5;background:var(--accent);color:#fff;display:flex;align-items:center;gap:12px;padding:14px 16px}
+header h1{font-size:1.35rem;margin:0;flex:1;font-weight:800}
+header button{background:transparent;border:2px solid #fff;color:#fff;border-radius:12px;font-size:.9rem;font-weight:700;min-height:48px;padding:0 14px;cursor:pointer}
+.demo{background:var(--soft);color:var(--text);font-size:.8rem;padding:8px 16px;text-align:center}
+main{max-width:720px;margin:0 auto;padding:16px}
+.intro{background:var(--soft);border-radius:16px;padding:20px;text-align:center;margin-bottom:16px}
+.intro .ico{font-size:2rem;color:var(--accentDark)}
+.intro h2{font-size:1.25rem;margin:6px 0;font-weight:800}
+.intro p{margin:0}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:64px;border-radius:14px;border:0;background:var(--accent);color:#fff;font-size:1.1rem;font-weight:700;cursor:pointer;padding:8px 16px;text-align:center;margin:10px 0}
+.btn.sec{background:var(--surface);color:var(--accentDark);border:2px solid var(--accentDark);min-height:60px;font-size:1rem}
+.btn.link{background:none;color:var(--accentDark);text-decoration:underline;min-height:52px;font-size:1rem}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #F59E0B;outline-offset:2px}
+input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px;margin:10px 0}
+.card h3{margin:0 0 4px;font-size:1.1rem}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row .btn{flex:1 1 180px;margin:6px 0}
+.field{display:flex;justify-content:space-between;gap:12px;align-items:baseline;border-bottom:1px solid var(--border);padding:10px 0}
+.field:last-child{border-bottom:0}
+.field b{font-size:1rem}
+.nf{color:var(--red);font-weight:800}
+.note{border-radius:12px;padding:12px 14px;margin:10px 0;font-weight:600}
+.note.red{background:var(--redBg);color:var(--red)}
+.note.orange{background:var(--orangeBg);color:var(--orange)}
+.note.green{background:var(--greenBg);color:var(--green)}
+label.lbl{display:block;font-weight:700;margin:14px 0 6px}
+textarea,input[type=text],input[type=time]{width:100%;font-size:1rem;padding:14px;border:1.5px solid var(--border);border-radius:12px;background:#fff;color:var(--text);font-family:inherit}
+textarea{min-height:160px;resize:vertical}
+.times{display:flex;gap:10px;flex-wrap:wrap}
+.times input{width:150px;flex:none}
+.tick{display:flex;gap:14px;align-items:flex-start;background:var(--surface);border:2px solid var(--accentDark);border-radius:14px;padding:16px;margin:14px 0;cursor:pointer;font-weight:700}
+.tick input{width:30px;height:30px;flex:none;accent-color:var(--accent)}
+.progress{height:14px;background:var(--border);border-radius:7px;overflow:hidden;margin:14px 0}
+.progress div{height:100%;width:0;background:var(--accent);transition:width .3s}
+.muted{color:var(--muted)}
+.hidden{display:none!important}
+.overlay{position:fixed;inset:0;background:rgba(20,16,50,.6);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}
+.dialog{background:#fff;border-radius:20px;padding:22px;max-width:520px;width:100%;max-height:90vh;overflow:auto}
+.dialog h2{margin-top:0}
+.small{font-size:.8rem}
+footer{text-align:center;font-size:.75rem;color:var(--muted);padding:24px 16px}
+</style>
+</head>
+<body>
+<header>
+  <h1>GaMED AI</h1>
+  <button id="langBtn" type="button">Filipino</button>
+</header>
+<div class="demo" id="demoBand"></div>
+
+<main>
+  <!-- HOME -->
+  <section id="vHome">
+    <div class="intro"><div class="ico" aria-hidden="true">💊</div><h2 data-t="introHomeTitle"></h2><p data-t="introHomeBody"></p></div>
+    <label class="btn" for="camIn"><span aria-hidden="true">📷</span> <span data-t="scanButton"></span></label>
+    <input id="camIn" type="file" accept="image/*" capture="environment">
+    <label class="btn sec" for="picIn" data-t="choosePhoto"></label>
+    <input id="picIn" type="file" accept="image/*">
+    <button class="btn link" id="typeBtn" type="button" data-t="typeInstead"></button>
+    <p class="muted small" data-t="handwrittenTip"></p>
+    <h2 data-t="myMeds"></h2>
+    <div id="medList"></div>
+  </section>
+
+  <!-- READING -->
+  <section id="vReading" class="hidden">
+    <div class="intro"><div class="ico" aria-hidden="true">🔎</div><h2 data-t="introScanTitle"></h2><p data-t="takePhotoHint"></p></div>
+    <p id="readMsg"></p>
+    <div class="progress"><div id="bar"></div></div>
+  </section>
+
+  <!-- SEVERAL MEDICINES -->
+  <section id="vList" class="hidden">
+    <div class="intro"><div class="ico" aria-hidden="true">📋</div><h2 data-t="rxListTitle"></h2><p id="rxFoundTxt"></p></div>
+    <div id="rxNotes"></div>
+    <div id="rxItems"></div>
+    <button class="btn link" id="wholeBtn" type="button" data-t="rxWholeText"></button>
+    <button class="btn" id="listDone" type="button" data-t="rxDone"></button>
+  </section>
+
+  <!-- CHECK -->
+  <section id="vCheck" class="hidden">
+    <div class="intro"><div class="ico" aria-hidden="true">✅</div><h2 data-t="introCheckTitle"></h2><p data-t="introCheckBody"></p></div>
+    <button class="btn sec" id="speakCheck" type="button"><span aria-hidden="true">🔊</span> <span data-t="readAloud"></span></button>
+    <label class="lbl" for="nameIn" data-t="medicineName"></label>
+    <input id="nameIn" type="text" autocomplete="off">
+    <div class="card" id="fields"></div>
+    <div id="checkNotes"></div>
+    <div id="timesBox"></div>
+    <label class="lbl" for="textIn" data-t="weRead"></label>
+    <p class="muted small" data-t="pasteHint"></p>
+    <textarea id="textIn" spellcheck="false"></textarea>
+    <button class="btn sec" id="recheckBtn" type="button" data-t="recheck"></button>
+    <label class="tick" id="tickBox"><input type="checkbox" id="tick"><span data-t="confirmCheck"></span></label>
+    <button class="btn" id="saveBtn" type="button" data-t="saveBtn"></button>
+    <button class="btn link" id="checkBack" type="button" data-t="back"></button>
+  </section>
+
+  <!-- CALENDAR -->
+  <section id="vCal" class="hidden">
+    <div class="note green" data-t="savedAddCal"></div>
+    <div id="calBox"></div>
+    <button class="btn" id="calDone" type="button" data-t="rxDone"></button>
+  </section>
+</main>
+<footer><span data-t="webOnlyNote"></span></footer>
+
+<!-- dialogs -->
+<div class="overlay hidden" id="dlg"><div class="dialog" role="dialog" aria-modal="true">
+  <h2 id="dlgTitle"></h2><p id="dlgBody" style="white-space:pre-line"></p>
+  <div class="row" id="dlgBtns"></div>
+</div></div>
+
+<script src="gamed-core.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+<script>
+{
+const STR = {"en": {"disclaimerTitle": "Important", "disclaimerBody": "GaMED AI helps you read your prescription. It does not replace your doctor or pharmacist. Always check the instructions on your prescription.\n\nYour photo is read on this phone. Your schedule is saved on this phone.", "iUnderstand": "I understand", "myMeds": "My medicines", "noMeds": "No medicines yet. Tap the Scan button to add one.", "takePhotoHint": "Hold the phone steady. Use good light. Fill the screen with the prescription.", "photoUnclear": "The photo is unclear or has too little text. Please try again.", "checkTitle": "Check the details", "weRead": "Text we read (fix it if wrong)", "recheck": "Check again", "medicineName": "Medicine name", "dose": "How much", "frequency": "How often", "timing": "When", "duration": "For how long", "notFound": "NOT FOUND", "notStated": "Not stated", "timesPerDay": "{n} times a day", "oncePerDay": "Once a day", "forDays": "{n} days", "askPharmacist": "Please check with your pharmacist or doctor before taking this medicine. No reminders were made.", "confirmCheck": "I checked these details against my prescription.", "reminderTimes": "Reminder times", "timesHint": "Suggested times. Tap a time to change it.", "saveBtn": "Save and set reminders", "readAloud": "Read aloud", "deleteBtn": "Delete", "deleteQ": "Delete this medicine and its reminders?", "yes": "Yes", "no": "No", "reminderTitle": "Time for your medicine", "nameNeeded": "Type the medicine name to continue.", "noEnd": "No end date was found. Reminders repeat every day until you delete this medicine.", "voiceMissing": "A Filipino voice is not installed on this phone. Install it in the phone's text-to-speech settings.", "spokenMedicine": "Medicine: {name}.", "spokenTake": "Take {dose}, {freq}.", "spokenCannot": "I could not read all the instructions safely.", "handwrittenTip": "Printed prescriptions work best. Handwriting is often read wrongly.", "rxListTitle": "Medicines found", "rxFound": "We found {n} medicines on this paper. Check and save each one.", "rxCheckSplit": "We are not sure where each medicine starts and ends. Check each one carefully against the paper.", "rxHandwritten": "Handwritten prescriptions are often read wrongly. Compare every detail with the paper.", "rxItem": "Medicine {i}", "rxSaved": "Saved", "rxNotSaved": "Not saved yet. Tap to check.", "rxAllSaved": "All medicines are saved.", "rxWholeText": "Split looks wrong? Check the whole text instead", "rxDone": "Done", "introHomeTitle": "Your medicines, made easy", "introScanTitle": "Let's read your prescription", "introCheckTitle": "Let's check it together", "introCheckBody": "Compare each detail with your prescription. Red means we could not find it.", "scanButton": "Scan prescription", "unit_tablet": "tablet", "unit_capsule": "capsule", "unit_sachet": "sachet", "unit_ml": "ml", "unit_tsp": "teaspoon", "unit_tbsp": "tablespoon", "unit_drop": "drop", "unit_puff": "puff", "unit_spray": "spray", "timing_afterMeals": "After meals", "timing_beforeMeals": "Before meals", "timing_withFood": "With food", "timing_emptyStomach": "On an empty stomach", "timing_bedtime": "At bedtime", "issue_doseMissing": "The amount to take (dose) was not found on the prescription.", "issue_frequencyMissing": "How often to take it was not found.", "issue_doseConflict": "More than one amount was found. It may be the pack size or a mistake in reading.", "issue_frequencyConflict": "More than one schedule was found.", "issue_timingConflict": "Conflicting instructions about meals were found.", "issue_durationConflict": "More than one length of treatment was found.", "issue_asDirected": "The prescription says \"as directed\", so there is no exact instruction to schedule.", "issue_asNeeded": "This medicine is taken only when needed, so fixed reminders cannot be made.", "issue_irregularSchedule": "This schedule is weekly, every few days, or unusual. It cannot be set automatically.", "issue_unusualDose": "The amount looks unusually high. It may be a reading mistake or the pack size.", "warn_noInstructionWord": "No instruction word such as \"take\" was found. Make sure this text is the instruction, not the product name.", "demoBand": "Demo website. Your photo is read on your phone. Medicines are saved in this browser only.", "introHomeBody": "Scan your prescription. We read it to you and help you add reminders to your phone's calendar.", "choosePhoto": "Choose a photo instead", "typeInstead": "Type the instructions instead", "loadingReader": "Getting the text reader ready (first time only)...", "readingPct": "Reading the prescription... {p}%", "back": "Back", "cancel": "Cancel", "savedAddCal": "Saved. Now add the reminders to your phone's calendar so they ring even when this page is closed.", "calTitle": "Add reminders to your calendar", "calIcs": "Download calendar file (.ics)", "calIcsHint": "iPhone: open the file, then tap Add All. Samsung: open the file with Samsung Calendar.", "calGoogle": "Add {time} to Google Calendar", "calGoogleHint": "Google Calendar uses its own notification time (often 30 minutes before). Check it after adding.", "calNote": "Calendar reminders do not change by themselves. If your prescription changes, delete the old events and add new ones.", "calEventTitle": "Medicine: {name}", "times": "Times", "ok": "OK", "notSchedulable": "No reminders can be made for this prescription.", "webOnlyNote": "This is a demo. For reminders that ring by themselves, use the GaMED AI Android app.", "pasteHint": "Type or paste the instructions exactly as printed.", "nothingYet": "Type the instructions first.", "savedShort": "Saved", "rxLeaveQ": "{n} medicine(s) are not saved and will have no reminders. Leave anyway?"}, "fil": {"disclaimerTitle": "Mahalaga", "disclaimerBody": "Tinutulungan ka ng GaMED AI na basahin ang iyong reseta. Hindi nito pinapalitan ang iyong doktor o parmasyutiko. Palaging suriin ang tagubilin sa reseta.\n\nAng litrato mo ay binabasa sa telepono na ito. Ang iskedyul mo ay naka-save sa telepono na ito.", "iUnderstand": "Naiintindihan ko", "myMeds": "Aking mga gamot", "noMeds": "Wala pang gamot. Pindutin ang I-scan para magdagdag.", "takePhotoHint": "Hawakan nang steady ang telepono. Siguraduhing maliwanag. Isama ang buong reseta sa screen.", "photoUnclear": "Malabo ang litrato o kaunti ang teksto. Pakisubukan muli.", "checkTitle": "Suriin ang detalye", "weRead": "Tekstong nabasa namin (itama kung mali)", "recheck": "Suriin muli", "medicineName": "Pangalan ng gamot", "dose": "Gaano karami", "frequency": "Gaano kadalas", "timing": "Kailan", "duration": "Hanggang kailan", "notFound": "HINDI MAHANAP", "notStated": "Hindi nakasaad", "timesPerDay": "{n} beses sa isang araw", "oncePerDay": "Isang beses sa isang araw", "forDays": "{n} araw", "askPharmacist": "Mangyaring magtanong sa inyong parmasyutiko o doktor bago inumin ang gamot na ito. Walang paalalang ginawa.", "confirmCheck": "Sinuri ko ang mga detalyeng ito sa aking reseta.", "reminderTimes": "Oras ng paalala", "timesHint": "Mungkahing oras. Pindutin ang oras para baguhin.", "saveBtn": "I-save at magtakda ng paalala", "readAloud": "Basahin nang malakas", "deleteBtn": "Burahin", "deleteQ": "Burahin ang gamot na ito at ang mga paalala nito?", "yes": "Oo", "no": "Hindi", "reminderTitle": "Oras na para sa iyong gamot", "nameNeeded": "I-type ang pangalan ng gamot para magpatuloy.", "noEnd": "Walang nakitang petsa ng pagtatapos. Uulit araw-araw ang paalala hanggang burahin mo ang gamot na ito.", "voiceMissing": "Walang naka-install na boses na Filipino sa telepono. I-install ito sa text-to-speech settings.", "spokenMedicine": "Gamot: {name}.", "spokenTake": "Inumin ang {dose}, {freq}.", "spokenCannot": "Hindi ko nabasa nang ligtas ang lahat ng tagubilin.", "handwrittenTip": "Pinakamainam ang naka-print na reseta. Madalas mali ang pagbasa sa sulat-kamay.", "rxListTitle": "Mga gamot na nakita", "rxFound": "May {n} gamot kaming nakita sa papel na ito. Suriin at i-save ang bawat isa.", "rxCheckSplit": "Hindi kami sigurado kung saan nagsisimula at nagtatapos ang bawat gamot. Suriing mabuti ang bawat isa ayon sa papel.", "rxHandwritten": "Madalas mali ang pagbasa sa sulat-kamay na reseta. Ikumpara ang bawat detalye sa papel.", "rxItem": "Gamot {i}", "rxSaved": "Naka-save", "rxNotSaved": "Hindi pa naka-save. Pindutin para suriin.", "rxAllSaved": "Naka-save na ang lahat ng gamot.", "rxWholeText": "Mali ang paghahati? Suriin ang buong teksto", "rxDone": "Tapos na", "introHomeTitle": "Ang iyong mga gamot, pinadali", "introScanTitle": "Basahin natin ang reseta", "introCheckTitle": "Suriin natin nang magkasama", "introCheckBody": "Ikumpara ang bawat detalye sa reseta. Ang pula ay hindi namin nahanap.", "scanButton": "I-scan ang reseta", "unit_tablet": "tableta", "unit_capsule": "kapsula", "unit_sachet": "sachet", "unit_ml": "ml", "unit_tsp": "kutsarita", "unit_tbsp": "kutsara", "unit_drop": "patak", "unit_puff": "puff", "unit_spray": "spray", "timing_afterMeals": "Pagkatapos kumain", "timing_beforeMeals": "Bago kumain", "timing_withFood": "Kasabay ng pagkain", "timing_emptyStomach": "Kapag walang laman ang tiyan", "timing_bedtime": "Bago matulog", "issue_doseMissing": "Hindi mahanap sa reseta kung gaano karami ang iinumin (dosis).", "issue_frequencyMissing": "Hindi mahanap kung gaano kadalas inumin.", "issue_doseConflict": "Higit sa isang dami ang nakita. Maaaring ito ay laki ng pakete o mali sa pagbasa.", "issue_frequencyConflict": "Higit sa isang iskedyul ang nakita.", "issue_timingConflict": "May magkasalungat na tagubilin tungkol sa pagkain.", "issue_durationConflict": "Higit sa isang haba ng paggamot ang nakita.", "issue_asDirected": "Nakasulat sa reseta ang \"ayon sa tagubilin\", kaya walang eksaktong tagubilin na maiiskedyul.", "issue_asNeeded": "Iniinom lamang ito kung kinakailangan, kaya hindi makakagawa ng nakatakdang paalala.", "issue_irregularSchedule": "Lingguhan, tuwing ilang araw, o hindi karaniwan ang iskedyul na ito. Hindi ito maaaring awtomatikong itakda.", "issue_unusualDose": "Mukhang napakataas ng dami. Maaaring mali sa pagbasa o laki ng pakete.", "warn_noInstructionWord": "Walang salitang pantagubilin tulad ng \"inumin\". Tiyaking tagubilin ang tekstong ito at hindi pangalan ng produkto.", "demoBand": "Demo na website. Ang litrato ay binabasa sa iyong telepono. Ang mga gamot ay naka-save lamang sa browser na ito.", "introHomeBody": "I-scan ang iyong reseta. Babasahin namin ito para sa iyo at tutulungan kang maglagay ng paalala sa kalendaryo ng telepono.", "choosePhoto": "Pumili na lang ng litrato", "typeInstead": "I-type na lang ang tagubilin", "loadingReader": "Inihahanda ang pambasa ng teksto (unang beses lamang)...", "readingPct": "Binabasa ang reseta... {p}%", "back": "Bumalik", "cancel": "Kanselahin", "savedAddCal": "Naka-save na. Ngayon, idagdag ang mga paalala sa kalendaryo ng telepono para tumunog kahit sarado ang page na ito.", "calTitle": "Idagdag ang paalala sa kalendaryo", "calIcs": "I-download ang calendar file (.ics)", "calIcsHint": "iPhone: buksan ang file, saka pindutin ang Add All. Samsung: buksan ang file gamit ang Samsung Calendar.", "calGoogle": "Idagdag ang {time} sa Google Calendar", "calGoogleHint": "May sariling oras ng abiso ang Google Calendar (kadalasan 30 minuto bago). Suriin ito pagkatapos idagdag.", "calNote": "Hindi kusang nagbabago ang paalala sa kalendaryo. Kung magbago ang reseta, burahin ang lumang paalala at magdagdag ng bago.", "calEventTitle": "Gamot: {name}", "times": "Mga oras", "ok": "OK", "notSchedulable": "Walang paalalang maaaring gawin para sa resetang ito.", "webOnlyNote": "Demo ito. Para sa paalalang kusang tumutunog, gamitin ang GaMED AI na Android app.", "pasteHint": "I-type o i-paste ang tagubilin nang eksakto sa nakasulat.", "nothingYet": "I-type muna ang tagubilin.", "savedShort": "Naka-save", "rxLeaveQ": "{n} gamot ang hindi pa naka-save at walang paalala. Umalis pa rin?"}};
+const $ = (id) => document.getElementById(id);
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+};
+let lang = store.get('gm_lang', 'en');
+const isFil = () => lang === 'fil';
+function tr(k, args) {
+  let s = (STR[lang] && STR[lang][k]) || STR.en[k] || k;
+  if (args) for (const a in args) s = s.split('{' + a + '}').join(args[a]);
+  return s;
+}
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function doseLabel(a, u) {
+  const n = Number.isInteger(a) ? String(a) : String(a);
+  const plural = (!isFil() && a > 1 && ['tablet', 'capsule', 'sachet', 'drop', 'puff', 'spray'].includes(u)) ? 's' : '';
+  return n + ' ' + tr('unit_' + u) + plural;
+}
+const freqLabel = (n) => n === 1 ? tr('oncePerDay') : tr('timesPerDay', { n });
+const hhmm = (m) => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+const toMin = (s) => { const [h, m] = s.split(':').map(Number); return h * 60 + m; };
+
+// ---------- views ----------
+const views = ['vHome', 'vReading', 'vList', 'vCheck', 'vCal'];
+function show(v) { views.forEach((x) => $(x).classList.toggle('hidden', x !== v)); window.scrollTo(0, 0); }
+
+function applyLang() {
+  document.documentElement.lang = isFil() ? 'fil' : 'en';
+  $('langBtn').textContent = isFil() ? 'English' : 'Filipino';
+  $('demoBand').textContent = tr('demoBand');
+  document.querySelectorAll('[data-t]').forEach((el) => { el.textContent = tr(el.dataset.t); });
+  renderMeds();
+  if (!$('vCheck').classList.contains('hidden')) renderCheck();
+  if (!$('vList').classList.contains('hidden')) renderList();
+}
+$('langBtn').onclick = () => { lang = isFil() ? 'en' : 'fil'; store.set('gm_lang', lang); applyLang(); };
+
+// ---------- dialog (alert/confirm are not used: they are blocked in some browsers) ----------
+function dialog(title, body, buttons) {
+  return new Promise((res) => {
+    $('dlgTitle').textContent = title || '';
+    $('dlgBody').textContent = body || '';
+    $('dlgBtns').innerHTML = '';
+    buttons.forEach(([label, val, cls]) => {
+      const b = document.createElement('button');
+      b.className = 'btn ' + (cls || ''); b.type = 'button'; b.textContent = label;
+      b.onclick = () => { $('dlg').classList.add('hidden'); res(val); };
+      $('dlgBtns').appendChild(b);
+    });
+    $('dlg').classList.remove('hidden');
+  });
+}
+
+// ---------- read aloud (Web Speech API) ----------
+function speak(text) {
+  const synth = window.speechSynthesis;
+  if (!synth) { dialog('', tr('voiceMissing'), [[tr('ok'), true]]); return; }
+  synth.cancel();
+  const want = isFil() ? 'fil' : 'en';
+  const voices = synth.getVoices();
+  const voice = voices.find((v) => v.lang.toLowerCase().startsWith(want));
+  if (isFil() && voices.length && !voice) { dialog('', tr('voiceMissing'), [[tr('ok'), true]]); return; }
+  const u = new SpeechSynthesisUtterance(text);
+  if (voice) u.voice = voice;
+  u.lang = isFil() ? 'fil-PH' : 'en-US';
+  u.rate = 0.8;
+  synth.speak(u);
+}
+if (window.speechSynthesis) window.speechSynthesis.getVoices();
+
+// ---------- saved medicines (this browser only) ----------
+const meds = () => store.get('gm_meds', []);
+function renderMeds() {
+  const list = meds();
+  if (!list.length) { $('medList').innerHTML = '<p class="muted">' + esc(tr('noMeds')) + '</p>'; return; }
+  $('medList').innerHTML = list.map((m, i) => `
+    <div class="card">
+      <h3>${esc(m.name)}</h3>
+      <div>${esc(doseLabel(m.doseAmount, m.doseUnit))}, ${esc(freqLabel(m.timesPerDay))}${m.mealTiming ? ' · ' + esc(tr('timing_' + m.mealTiming)) : ''}</div>
+      <div class="muted">${esc(tr('times'))}: ${m.times.map(hhmm).join(', ')}${m.durationDays ? ' · ' + esc(tr('forDays', { n: m.durationDays })) : ''}</div>
+      <div class="row">
+        <button class="btn sec" type="button" data-act="speak" data-i="${i}">🔊 ${esc(tr('readAloud'))}</button>
+        <button class="btn sec" type="button" data-act="cal" data-i="${i}">📅 ${esc(tr('calTitle'))}</button>
+        <button class="btn link" type="button" data-act="del" data-i="${i}">${esc(tr('deleteBtn'))}</button>
+      </div>
+    </div>`).join('');
+}
+$('medList').addEventListener('click', async (e) => {
+  const b = e.target.closest('button[data-act]'); if (!b) return;
+  const m = meds()[+b.dataset.i]; if (!m) return;
+  if (b.dataset.act === 'speak') speak(medSpeech(m));
+  if (b.dataset.act === 'cal') { calReturn = 'home'; renderCal(m); show('vCal'); }
+  if (b.dataset.act === 'del') {
+    if (await dialog('', tr('deleteQ'), [[tr('yes'), true], [tr('no'), false, 'sec']])) {
+      const l = meds(); l.splice(+b.dataset.i, 1); store.set('gm_meds', l); renderMeds();
+    }
+  }
+});
+function medSpeech(m) {
+  const p = [tr('spokenMedicine', { name: m.name }), tr('spokenTake', { dose: doseLabel(m.doseAmount, m.doseUnit), freq: freqLabel(m.timesPerDay) })];
+  if (m.mealTiming) p.push(tr('timing_' + m.mealTiming) + '.');
+  return p.join(' ');
+}
+
+// ---------- scanning (Tesseract.js, runs in this browser) ----------
+let worker = null;
+async function getWorker() {
+  if (worker) return worker;
+  $('readMsg').textContent = tr('loadingReader');
+  worker = await Tesseract.createWorker('eng', 1, {
+    logger: (m) => {
+      if (m.status === 'recognizing text') {
+        $('readMsg').textContent = tr('readingPct', { p: Math.round(m.progress * 100) });
+        $('bar').style.width = Math.round(m.progress * 100) + '%';
+      }
+    },
+  });
+  return worker;
+}
+// Large phone photos are shrunk first: faster, and accuracy is about the same.
+function shrink(file) {
+  return new Promise((res, rej) => {
+    const img = new Image();
+    img.onload = () => {
+      const max = 1800, k = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(img.src);
+      res(c);
+    };
+    img.onerror = rej;
+    img.src = URL.createObjectURL(file);
+  });
+}
+async function onPhoto(file) {
+  if (!file) return;
+  show('vReading'); $('bar').style.width = '0%';
+  try {
+    if (typeof Tesseract === 'undefined') throw new Error('reader not loaded');
+    const w = await getWorker();
+    const canvas = await shrink(file);
+    $('readMsg').textContent = tr('readingPct', { p: 0 });
+    const { data } = await w.recognize(canvas);
+    const text = (data.text || '').trim();
+    if (text.replace(/\s/g, '').length < 15) {
+      await dialog('', tr('photoUnclear'), [[tr('ok'), true]]);
+      show('vHome'); return;
+    }
+    handleText(text);
+  } catch (e) {
+    console.error(e);
+    await dialog('', tr('photoUnclear'), [[tr('ok'), true]]);
+    show('vHome');
+  }
+}
+$('camIn').onchange = (e) => { onPhoto(e.target.files[0]); e.target.value = ''; };
+$('picIn').onchange = (e) => { onPhoto(e.target.files[0]); e.target.value = ''; };
+$('typeBtn').onclick = () => openCheck('', '', null);
+
+// ---------- several medicines on one paper ----------
+let fullText = '', split = null, savedItems = [];
+function handleText(text) {
+  fullText = text;
+  split = GamedCore.split(text);
+  if (split.items.length > 1) { savedItems = split.items.map(() => false); renderList(); show('vList'); }
+  else openCheck(text, '', null);
+}
+function renderList() {
+  $('rxFoundTxt').textContent = tr('rxFound', { n: split.items.length });
+  $('rxNotes').innerHTML = (split.method === 'sig' ? `<div class="note orange">${esc(tr('rxCheckSplit'))}</div>` : '') +
+    `<div class="note orange">${esc(tr('rxHandwritten'))}</div>`;
+  $('rxItems').innerHTML = split.items.map((it, i) => {
+    const nm = GamedCore.suggestName(it);
+    return `<div class="card">
+      <h3>${esc(tr('rxItem', { i: i + 1 }))}${nm ? ': ' + esc(nm) : ''}</h3>
+      <p class="muted" style="white-space:pre-line">${esc(it)}</p>
+      ${savedItems[i] ? `<div class="note green">✓ ${esc(tr('rxSaved'))}</div>`
+        : `<button class="btn sec" type="button" data-item="${i}">${esc(tr('rxNotSaved'))}</button>`}
+    </div>`;
+  }).join('') + (savedItems.every(Boolean) ? `<div class="note green">${esc(tr('rxAllSaved'))}</div>` : '');
+}
+$('rxItems').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-item]'); if (!b) return;
+  const i = +b.dataset.item;
+  openCheck(split.items[i], GamedCore.suggestName(split.items[i]), i);
+});
+$('wholeBtn').onclick = () => openCheck(fullText, '', null);
+$('listDone').onclick = async () => {
+  const left = savedItems.filter((s) => !s).length;
+  if (left && !(await dialog('', tr('rxLeaveQ', { n: left }), [[tr('yes'), true], [tr('no'), false, 'sec']]))) return;
+  renderMeds(); show('vHome');
+};
+
+// ---------- check screen (same safety rules as the app) ----------
+let cur = { item: null, parsed: null, times: [] };
+function openCheck(text, name, itemIndex) {
+  cur.item = itemIndex;
+  $('textIn').value = text;
+  $('nameIn').value = name || '';
+  analyze();
+  show('vCheck');
+}
+function analyze() {
+  cur.parsed = GamedCore.parse($('textIn').value);
+  cur.times = GamedCore.suggestTimes(cur.parsed);
+  $('tick').checked = false;
+  renderCheck();
+}
+function field(label, value) {
+  return `<div class="field"><span>${esc(label)}</span>${value === null
+    ? `<span class="nf">${esc(tr('notFound'))}</span>` : `<b>${esc(value)}</b>`}</div>`;
+}
+function renderCheck() {
+  const p = cur.parsed;
+  $('fields').innerHTML =
+    field(tr('dose'), p.hasDose ? doseLabel(p.doseAmount, p.doseUnit) : null) +
+    field(tr('frequency'), p.hasFrequency ? freqLabel(p.timesPerDay) : null) +
+    field(tr('timing'), p.mealTiming ? tr('timing_' + p.mealTiming) : tr('notStated')) +
+    field(tr('duration'), p.durationDays ? tr('forDays', { n: p.durationDays }) : tr('notStated'));
+  let notes = '';
+  if (!$('textIn').value.trim()) notes += `<div class="note orange">${esc(tr('nothingYet'))}</div>`;
+  else if (!p.canSchedule) {
+    notes += `<div class="note red">${p.issues.map((i) => esc(tr('issue_' + i))).join('<br>')}<br><br>${esc(tr('askPharmacist'))}</div>`;
+  }
+  p.warnings.forEach((w) => { notes += `<div class="note orange">${esc(tr('warn_' + w))}</div>`; });
+  if (p.canSchedule && !p.durationDays) notes += `<div class="note orange">${esc(tr('noEnd'))}</div>`;
+  $('checkNotes').innerHTML = notes;
+  if (p.canSchedule) {
+    $('timesBox').innerHTML = `<label class="lbl">${esc(tr('reminderTimes'))}</label><p class="muted small">${esc(tr('timesHint'))}</p>
+      <div class="times">${cur.times.map((m, i) => `<input type="time" data-ti="${i}" value="${hhmm(m)}" aria-label="${esc(tr('reminderTimes'))} ${i + 1}">`).join('')}</div>`;
+  } else $('timesBox').innerHTML = '';
+  // The tick box and Save only exist when the prescription can be scheduled.
+  $('tickBox').classList.toggle('hidden', !p.canSchedule);
+  $('saveBtn').classList.toggle('hidden', !p.canSchedule);
+  updateSave();
+}
+function updateSave() {
+  $('saveBtn').disabled = !(cur.parsed.canSchedule && $('tick').checked && $('nameIn').value.trim());
+}
+$('timesBox').addEventListener('change', (e) => {
+  const i = e.target.dataset.ti; if (i === undefined || !e.target.value) return;
+  cur.times[+i] = toMin(e.target.value);
+  $('tick').checked = false; updateSave();   // any change needs a fresh confirmation
+});
+$('tick').onchange = updateSave;
+$('nameIn').oninput = () => { $('tick').checked = false; updateSave(); };
+$('textIn').oninput = () => { $('tick').checked = false; updateSave(); };
+$('recheckBtn').onclick = analyze;
+$('checkBack').onclick = () => show(split && split.items.length > 1 && cur.item !== null ? 'vList' : 'vHome');
+$('speakCheck').onclick = () => {
+  const p = cur.parsed, name = $('nameIn').value.trim(), parts = [];
+  if (name) parts.push(tr('spokenMedicine', { name }));
+  if (p.canSchedule) {
+    parts.push(tr('spokenTake', { dose: doseLabel(p.doseAmount, p.doseUnit), freq: freqLabel(p.timesPerDay) }));
+    if (p.mealTiming) parts.push(tr('timing_' + p.mealTiming) + '.');
+  } else {
+    parts.push(tr('spokenCannot'));
+    p.issues.forEach((i) => parts.push(tr('issue_' + i)));
+    parts.push(tr('askPharmacist'));
+  }
+  speak(parts.join(' '));
+};
+$('saveBtn').onclick = () => {
+  const p = cur.parsed, name = $('nameIn').value.trim();
+  if (!p.canSchedule || !$('tick').checked) return;
+  if (!name) { dialog('', tr('nameNeeded'), [[tr('ok'), true]]); return; }
+  const med = { id: Date.now(), name, doseAmount: p.doseAmount, doseUnit: p.doseUnit,
+    timesPerDay: p.timesPerDay, mealTiming: p.mealTiming, durationDays: p.durationDays,
+    times: [...cur.times].sort((a, b) => a - b), startedOn: new Date().toISOString() };
+  const l = meds(); l.push(med); store.set('gm_meds', l);
+  if (cur.item !== null && split) savedItems[cur.item] = true;
+  calReturn = (cur.item !== null && split && split.items.length > 1) ? 'list' : 'home';
+  renderCal(med); show('vCal');
+};
+$('calDone').onclick = () => {
+  if (calReturn === 'list') { renderList(); show('vList'); }
+  else { renderMeds(); show('vHome'); }
+};
+
+// ---------- calendar reminders ----------
+function pad(n) { return String(n).padStart(2, '0'); }
+function firstStart(min) { // today if the time is still ahead, otherwise tomorrow (local time)
+  const d = new Date(); d.setSeconds(0, 0);
+  d.setHours(Math.floor(min / 60), min % 60);
+  if (d <= new Date()) d.setDate(d.getDate() + 1);
+  return d;
+}
+const icsLocal = (d) => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}T${pad(d.getHours())}${pad(d.getMinutes())}00`;
+const icsEsc = (s) => String(s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
+function buildIcs(m) {
+  const title = tr('calEventTitle', { name: m.name });
+  const desc = medSpeech(m);
+  const rule = 'RRULE:FREQ=DAILY' + (m.durationDays ? ';COUNT=' + m.durationDays : '');
+  const now = new Date();
+  const stamp = `${now.getUTCFullYear()}${pad(now.getUTCMonth() + 1)}${pad(now.getUTCDate())}T${pad(now.getUTCHours())}${pad(now.getUTCMinutes())}00Z`;
+  const ev = m.times.map((min, i) => {
+    const s = firstStart(min), e = new Date(s.getTime() + 15 * 60000);
+    return ['BEGIN:VEVENT', `UID:gamed-${m.id}-${i}@gamed-web`, `DTSTAMP:${stamp}`,
+      `DTSTART:${icsLocal(s)}`, `DTEND:${icsLocal(e)}`, rule,
+      `SUMMARY:${icsEsc(title)}`, `DESCRIPTION:${icsEsc(desc)}`,
+      'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsEsc(title)}`, 'TRIGGER:PT0M', 'END:VALARM',
+      'END:VEVENT'].join('\r\n');
+  });
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//GaMED AI//web demo//EN', 'CALSCALE:GREGORIAN', ...ev, 'END:VCALENDAR'].join('\r\n');
+}
+function googleLink(m, min) {
+  const s = firstStart(min), e = new Date(s.getTime() + 15 * 60000);
+  const tz = (Intl.DateTimeFormat().resolvedOptions().timeZone) || 'Asia/Manila';
+  const q = new URLSearchParams({ action: 'TEMPLATE', text: tr('calEventTitle', { name: m.name }),
+    dates: icsLocal(s) + '/' + icsLocal(e), details: medSpeech(m), ctz: tz,
+    recur: 'RRULE:FREQ=DAILY' + (m.durationDays ? ';COUNT=' + m.durationDays : '') });
+  return 'https://calendar.google.com/calendar/render?' + q.toString();
+}
+let calMed = null, calReturn = 'home';
+function renderCal(m) {
+  calMed = m;
+  $('calBox').innerHTML = `<div class="card"><h3>${esc(tr('calTitle'))}: ${esc(m.name)}</h3>
+    <p>${esc(doseLabel(m.doseAmount, m.doseUnit))}, ${esc(freqLabel(m.timesPerDay))} · ${m.times.map(hhmm).join(', ')}</p>
+    <button class="btn" type="button" id="icsBtn">📅 ${esc(tr('calIcs'))}</button>
+    <p class="muted small">${esc(tr('calIcsHint'))}</p>
+    ${m.times.map((min) => `<a class="btn sec" href="${esc(googleLink(m, min))}" target="_blank" rel="noopener">${esc(tr('calGoogle', { time: hhmm(min) }))}</a>`).join('')}
+    <p class="muted small">${esc(tr('calGoogleHint'))}</p>
+    <div class="note orange">${esc(tr('calNote'))}</div></div>`;
+  $('icsBtn').onclick = () => {
+    const blob = new Blob([buildIcs(calMed)], { type: 'text/calendar' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'GaMED-' + calMed.name.replace(/[^\w-]+/g, '_') + '.ics';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  };
+}
+
+// ---------- start ----------
+applyLang();
+show('vHome');
+if (!store.get('gm_agreed', false)) {
+  dialog(tr('disclaimerTitle'), tr('disclaimerBody'), [[tr('iUnderstand'), true]]).then(() => store.set('gm_agreed', true));
+}
+}
+</script>
+</body>
+</html>
